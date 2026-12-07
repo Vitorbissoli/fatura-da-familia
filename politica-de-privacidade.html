@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Política de Privacidade — Fatura da Família</title>
+<link rel="icon" href="img/logo-app.png">
+<meta name="theme-color" content="#08090C">
+<style>
+  :root{--bg:#08090C;--card:#12151B;--text:#F2F5F3;--muted:#9AA4B2;--primary:#22C55E;--link:#4ADE80;--border:#232833}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.6;overflow-x:clip}
+  .wrap{max-width:820px;margin:0 auto;padding:28px 20px 60px}
+  .topo{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+  .topo a{color:var(--text);text-decoration:none;font-weight:700;display:flex;align-items:center;gap:10px}
+  .topo img{width:34px;height:34px;border-radius:9px}
+  h1{font-size:clamp(26px,4vw,32px);line-height:1.15;margin:6px 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:22px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px 24px}
+  h2{font-size:19px;margin:26px 0 8px;color:var(--primary)}
+  h2:first-of-type{margin-top:4px}
+  p,li{font-size:15.5px;color:#D3DAD6}
+  ul,ol{padding-left:20px}
+  li{margin:4px 0}
+  a{color:var(--link)}
+  .note{background:#0F1A13;border:1px solid #1E3A28;border-radius:10px;padding:12px 14px;
+    font-size:14px;color:#BFD8C8;margin-top:8px}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topo"><a href="./"><img src="img/logo-app.png" alt="">Fatura da Família</a></div>
+  <h1>Política de Privacidade</h1>
+  <div class="sub">Aplicativo <strong>Fatura da Família</strong> · Última atualização: 7 de dezembro de 2026</div>
+
+  <div class="card">
+    <p>Esta Política de Privacidade explica como o aplicativo <strong>Fatura da Família</strong>
+    (“aplicativo”, “nós”) coleta, usa, armazena e protege as suas informações. Ao criar uma conta
+    e usar o aplicativo, você concorda com as práticas descritas aqui. Tratamos os dados pessoais
+    de acordo com a <strong>Lei Geral de Proteção de Dados (LGPD — Lei nº 13.709/2018)</strong>.</p>
+
+    <h2>1. Quais dados coletamos</h2>
+    <ul>
+      <li><strong>Dados da conta:</strong> seu <em>nome</em> e <em>e‑mail</em>, informados no cadastro.</li>
+      <li><strong>Dados que você digita no app:</strong> pessoas, bancos, descrições de despesas,
+      valores, número de parcelas, pagamentos, datas e demais registros financeiros que você criar.</li>
+      <li><strong>Fotos (opcional):</strong> se você escolher uma foto para uma pessoa, a imagem é
+      enviada para o armazenamento do app e pode ser aberta por quem tiver o endereço (link) dela.
+      A câmera e a galeria só são usadas quando você mesmo escolhe a foto.</li>
+      <li><strong>Preferências:</strong> o tema (claro/escuro) e configurações do app.</li>
+      <li><strong>Dados técnicos mínimos:</strong> um identificador da sua conta e datas de criação/edição
+      dos registros, usados para o funcionamento e a sincronização.</li>
+    </ul>
+    <p>Não coletamos localização, contatos, microfone nem dados bancários reais (números de cartão,
+    senhas de banco). Os “bancos” no app são apenas rótulos que você escolhe para organizar suas
+    despesas.</p>
+
+    <h2>2. Login com e‑mail e com Google</h2>
+    <p>Você pode entrar com <strong>e‑mail e senha</strong> ou, opcionalmente, com sua
+    <strong>conta Google</strong>. Sua senha é protegida por criptografia (<em>hash</em>) pelo
+    provedor de autenticação e <strong>nunca é armazenada em texto puro</strong>, nem fica visível
+    para nós. Se você optar pelo login com Google, recebemos apenas seu <em>nome</em>,
+    <em>e‑mail</em> e <em>foto de perfil</em> da conta Google, para identificar seu acesso.</p>
+
+    <h2>3. Como usamos os seus dados</h2>
+    <ul>
+      <li>Criar e manter a sua conta e autenticar o seu acesso.</li>
+      <li>Registrar, calcular e exibir suas despesas, parcelas, pagamentos e saldos.</li>
+      <li>Sincronizar seus dados entre os aparelhos em que você entrar na mesma conta.</li>
+      <li>Manter um histórico das ações (criação, edição, pagamento, exclusão) da sua própria conta.</li>
+      <li>Enviar e‑mails da sua conta: confirmação de cadastro, troca de senha e aviso de exclusão.</li>
+    </ul>
+    <p>Usamos seus dados <strong>exclusivamente para o funcionamento do aplicativo</strong>.
+    Não usamos seus dados para publicidade e não fazemos perfis para venda.</p>
+
+    <h2>4. Onde os dados ficam armazenados</h2>
+    <p>Seus dados são guardados em servidores em nuvem do provedor <strong>Supabase</strong>
+    (banco de dados, autenticação e armazenamento das fotos). Uma cópia local pode ser mantida no
+    próprio aparelho (armazenamento do app) para funcionar offline e não perder informações em caso
+    de falha de conexão. As transmissões são feitas por conexão criptografada (<strong>HTTPS</strong>).</p>
+
+    <h2>5. Compartilhamento de dados</h2>
+    <p>Nós <strong>não vendemos</strong> e <strong>não alugamos</strong> seus dados pessoais.
+    Compartilhamos dados apenas com os provedores necessários para o app funcionar:</p>
+    <ul>
+      <li><strong>Supabase</strong> — hospedagem do banco de dados, do login e das fotos.</li>
+      <li><strong>Google</strong> — se você escolher o login com Google; e o serviço de e‑mail
+      (Gmail) que envia os e‑mails da sua conta, que recebe o seu endereço de e‑mail para isso.</li>
+      <li><strong>WhatsApp (Meta)</strong> — somente quando você escolhe enviar uma cobrança ou uma
+      fatura pelo WhatsApp. O envio parte do seu aparelho, pela sua própria conta do WhatsApp.</li>
+    </ul>
+    <p>Também podemos divulgar dados se exigido por lei ou ordem judicial.</p>
+
+    <h2>6. Segurança</h2>
+    <ul>
+      <li>Cada usuário só tem acesso aos <strong>seus próprios dados</strong> (regras de segurança por conta).</li>
+      <li>Comunicação criptografada (HTTPS) entre o app e o servidor.</li>
+      <li>Senhas protegidas por <em>hash</em> — nunca guardadas em texto puro.</li>
+    </ul>
+    <p>Nenhum sistema é 100% infalível, mas adotamos medidas técnicas para proteger suas informações.</p>
+
+    <h2>7. Seus direitos (LGPD)</h2>
+    <p>Você pode, a qualquer momento:</p>
+    <ul>
+      <li><strong>Acessar</strong> e <strong>corrigir</strong> seus dados dentro do próprio app.</li>
+      <li><strong>Excluir</strong> registros — inclusive recuperá‑los na Lixeira do app quando aplicável.</li>
+      <li><strong>Excluir toda a sua conta e dados</strong> (veja a seção 8).</li>
+      <li>Solicitar <strong>informações</strong> sobre o tratamento ou a <strong>portabilidade</strong> dos seus dados.</li>
+      <li><strong>Revogar o consentimento</strong>, encerrando o uso do aplicativo.</li>
+    </ul>
+
+    <h2>8. Exclusão da conta e dos dados</h2>
+    <p>Para apagar permanentemente a sua conta e todos os dados associados, pelo próprio app:</p>
+    <ol>
+      <li>Abra o menu <strong>☰</strong> e toque em <strong>Configurações</strong>.</li>
+      <li>No fim da tela, toque em <strong>Excluir minha conta</strong> e confirme.</li>
+    </ol>
+    <p>A conta e os dados são apagados na hora, e você recebe um e‑mail de confirmação. Se preferir,
+    envie o pedido para o e‑mail de contato abaixo, a partir do e‑mail cadastrado; nesse caso
+    concluímos a exclusão em até <strong>30 dias</strong>. Você também pode excluir seus registros
+    diretamente no aplicativo.</p>
+
+    <h2>9. Retenção dos dados</h2>
+    <p>Mantemos seus dados enquanto a sua conta estiver ativa. Após o pedido de exclusão, os dados
+    são removidos, exceto quando a lei exigir a guarda por período específico.</p>
+
+    <h2>10. Menores de idade</h2>
+    <p>O aplicativo não é destinado a menores de 13 anos. Se você é responsável e acredita que uma
+    criança nos forneceu dados, entre em contato para que possamos removê‑los.</p>
+
+    <h2>11. Alterações desta política</h2>
+    <p>Podemos atualizar esta Política de Privacidade. Quando isso acontecer, alteramos a data de
+    “Última atualização” no topo desta página. Recomendamos revisá‑la periodicamente.</p>
+
+    <h2>12. Contato</h2>
+    <p>Dúvidas ou pedidos sobre privacidade e dados pessoais:
+    <br><strong>E‑mail:</strong> <a href="mailto:faturadafamilia@outlook.com">faturadafamilia@outlook.com</a>
+    <br><strong>Responsável:</strong> Fatura da Família</p>
+
+    <div class="note">Este documento descreve as práticas atuais do aplicativo Fatura da Família.
+    Ele serve como base geral; se você tiver exigências legais específicas, recomenda‑se a revisão
+    por um profissional da área jurídica.</div>
+  </div>
+
+  <footer>© 2026 Fatura da Família — Todos os direitos reservados. · <a href="./">Página inicial</a></footer>
+</div>
+</body>
+</html>
