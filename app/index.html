@@ -6525,6 +6525,27 @@ function handleOAuthUrl(url) {
     }
   });
 }
+function oauthRetornoWeb() {
+  if (isNative() || !supa) return;
+  try {
+    const u = new URL(window.location.href), sp = u.searchParams, frag = u.hash || "";
+    if (sp.get("recovery") === "1" || /type=recovery/.test(frag)) return;
+    if (!(sp.get("code") || sp.get("error") || sp.get("error_description") || /(^#|&)error(_description)?=/.test(frag))) return;
+    const voltou = window.location.href;
+    try {
+      history.replaceState(null, "", u.origin + u.pathname);
+    } catch (_) {
+    }
+    const b = document.getElementById("btnGoogle");
+    _oauthInFlight = true;
+    if (b) {
+      b.disabled = true;
+      b.classList.add("is-loading");
+    }
+    handleOAuthUrl(voltou);
+  } catch (_) {
+  }
+}
 function applyStatusBarTheme() {
   if (!isNative()) return;
   const P2 = window.Capacitor && Capacitor.Plugins || {};
@@ -7004,7 +7025,10 @@ function init() {
     try {
       const { data: { session } } = yield supa.auth.getSession();
       if (session) yield onAuthed(session);
-      else showAuth();
+      else {
+        showAuth();
+        oauthRetornoWeb();
+      }
     } catch (e) {
       console.warn("[init] falha ao ler sessão");
       showAuth();
