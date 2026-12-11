@@ -26,6 +26,7 @@ try {
 <script src="compat.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="vendor/jspdf.umd.min.js"></script>
+<script src="pix.js"></script>
 <style>
   /* ==========================================================================
      DESIGN SYSTEM — Fatura da Família em linguagem Apple
@@ -236,6 +237,7 @@ try {
      dela e o desfoque revela o que está atrás — é o que dá a leitura de vidro.
      Continua sendo <nav class="tabs"> com os mesmos data-tab: o roteamento, o
      tutorial e a lista FAB_PROTEGIDOS seguem funcionando sem alteração. */
+  :root{--ad-h:0px}   /* altura do banner de anúncio no rodapé (o JS ajusta; 0 sem anúncio) */
   nav.tabs{
     position:fixed;z-index:40;left:50%;transform:translateX(-50%);
     bottom:calc(14px + 0px);bottom:calc(14px + env(safe-area-inset-bottom));
@@ -248,6 +250,9 @@ try {
     border:1px solid var(--stroke);
     box-shadow:0 14px 36px rgba(0,0,0,.42), var(--sheen);
   }
+  /* banner: sobe acima do anúncio */
+  nav.tabs,.toast{margin-bottom:var(--ad-h,0px)}
+  .wrap::after{content:"";display:block;height:var(--ad-h,0px)}
   nav.tabs button{
     flex:1 1 0;min-width:0;border:none;background:transparent;color:var(--text-ter);
     font-family:inherit;font-size:10px;line-height:13px;font-weight:600;letter-spacing:.01em;
@@ -1128,6 +1133,8 @@ try {
   .authFoot{display:flex;align-items:center;justify-content:center;gap:6px;
     font-size:12px;color:var(--text-sec);margin-top:16px;letter-spacing:.2px}
   .authFoot b{color:var(--primary);font-weight:700}
+  .authLegal{text-align:center;margin-top:8px}
+  .authLegal .linkBtn{font-size:12px;text-decoration:underline;text-underline-offset:2px}
   .loadingScreen{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;background:var(--bg);display:none;flex-direction:column;
     align-items:center;justify-content:center;gap:14px;z-index:90;color:var(--text-sec)}
   .spinner{width:42px;height:42px;border:4px solid var(--border);border-top-color:var(--primary);
@@ -1155,6 +1162,28 @@ try {
   /* .dz-sub agora vive dentro de .cfg-card.danger (as regras .danger-zone saíram
      com a reorganização em cartões — sem isto o texto colava no botão). */
   .cfg-card .dz-sub{font-size:13px;color:var(--text-sec);line-height:1.6;margin:0 0 16px}
+  /* Configurações › WhatsApp (conectar por código) */
+  .wa-cod{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:21px;font-weight:700;letter-spacing:.06em;
+    text-align:center;padding:14px 10px;margin:0 0 12px;border-radius:14px;background:var(--bg);
+    border:1px dashed var(--border);color:var(--text);user-select:all;-webkit-user-select:all;word-break:break-word}
+  .wa-nota{font-size:12.5px;color:var(--text-sec);line-height:1.55;margin-top:12px}
+  .wa-num{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--border)}
+  .wa-num:first-child{border-top:none;padding-top:0}
+  .wa-num .n{font-weight:700;font-size:14.5px;line-height:1.3}
+  .wa-num .d{color:var(--text-sec);font-size:12px;line-height:1.35}
+  .wa-num .btn{width:auto;min-height:0;flex:none}
+  /* Configurações › Pix para receber (chave) e envio do copia e cola */
+  .pix-chave{font-weight:700;font-size:15px;line-height:1.3;word-break:break-all}
+  .pix-sub{color:var(--text-sec);font-size:12.5px;line-height:1.5;margin-top:3px}
+  .pix-acoes{display:flex;gap:8px;margin-top:14px}
+  .pix-acoes .btn{flex:1;min-width:0}
+  .pix-erro{color:var(--error);font-size:13px;line-height:1.45;margin:-2px 0 12px;display:none}
+  .pix-erro.show{display:block}
+  .pix-cod{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.5;
+    padding:12px;margin:0 0 12px;border-radius:12px;background:var(--bg);border:1px dashed var(--border);
+    color:var(--text);user-select:all;-webkit-user-select:all;word-break:break-all;max-height:118px;overflow:auto}
+  .cf-pix{display:flex;align-items:flex-start;gap:10px;margin:0 0 14px;font-size:13.5px;line-height:1.45;cursor:pointer}
+  .cf-pix input{width:20px;height:20px;flex:none;margin:0;padding:0;accent-color:var(--accent-fill)}
   .btn-del-conta{width:100%;background:transparent;border:1.5px solid var(--error);color:var(--error);
     font-family:inherit;font-weight:700;font-size:15px;border-radius:12px;padding:13px;cursor:pointer;
     display:flex;align-items:center;justify-content:center;gap:8px;transition:.15s ease}
@@ -1508,6 +1537,8 @@ try {
   @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
     :root{--glass-fill:rgba(255,255,255,.95);--glass-fill-hi:#fff}
     :root[data-theme="dark"]{--glass-fill:rgba(26,29,36,.97);--glass-fill-hi:rgba(33,37,45,.98)}
+    /* as janelas (Configurações, Compartilhar fatura…) deixavam ver o texto da tela de trás */
+    :root[data-theme="dark"] .modal,:root:not([data-theme="dark"]) .modal{background:var(--elevated)}
   }
 </style>
 </head>
@@ -1528,6 +1559,7 @@ try {
   <div class="app-menu" id="appMenu" role="menu" aria-hidden="true">
     <button class="mi" role="menuitem" onclick="menuAcao('ranking')"><span class="mi-ic" data-ico="trophy"></span>Ranking</button>
     <button class="mi" role="menuitem" onclick="menuAcao('compartilhar')"><span class="mi-ic" data-ico="share"></span>Compartilhar</button>
+    <button class="mi" id="miSemAnuncios" role="menuitem" style="display:none" onclick="menuAcao('semanuncios')"><span class="mi-ic" data-ico="sparkles"></span>Remover anúncios</button>
     <button class="mi" role="menuitem" onclick="menuAcao('config')"><span class="mi-ic" data-ico="settings"></span>Configurações</button>
     <div class="mi-sep"></div>
     <button class="mi danger" role="menuitem" onclick="menuAcao('lixeira')"><span class="mi-ic" data-ico="trash"></span>Lixeira</button>
@@ -1775,6 +1807,7 @@ try {
 
       <div class="authSwitch" id="authSwitch"></div>
       <div class="authFoot"><span data-ico="lock"></span> Seus dados estão <b>protegidos</b></div>
+      <div class="authLegal"><button type="button" class="linkBtn" onclick="abrirPolitica()">Política de privacidade</button></div>
     </div>
   </div>
 </div>
@@ -1841,7 +1874,7 @@ try {
   console.warn("Falha ao iniciar o Supabase.");
 }
 const OLD_KEY = "controle_financeiro_web_v1";
-let state = { pessoas: [], bancos: [], lancamentos: [], pagamentos: [], saldos: [], theme: "system" };
+let state = { pessoas: [], bancos: [], lancamentos: [], pagamentos: [], saldos: [], theme: "system", pix: null };
 let user = null;
 let currentMi = null;
 let filtroGasto = "todas";
@@ -2927,6 +2960,9 @@ function mensagemCobranca(f, pessoa) {
   const ref = f.bancoId === AVULSA_ID ? "a despesas avulsas" : "à fatura do ".concat(f.banco.nome);
   return "Olá, ".concat(nome, "! Tudo bem?\n\nPassando para lembrar que ainda existe um valor de ").concat(val, " referente ").concat(ref).concat(venc, ".\n\nQuando realizar o pagamento, me avise para eu atualizar aqui. Obrigado!");
 }
+function compartilharCancelado(e) {
+  return !!e && (e.name === "AbortError" || /cancel/i.test(String(e.message || e.errorMessage || "")));
+}
 function compartilharTexto(text) {
   return __async(this, null, function* () {
     try {
@@ -2944,7 +2980,7 @@ function compartilharTexto(text) {
       window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
       return true;
     } catch (e) {
-      if (e && e.name === "AbortError") return false;
+      if (compartilharCancelado(e)) return false;
       try {
         yield navigator.clipboard.writeText(text);
         toast("Mensagem copiada.");
@@ -4591,7 +4627,7 @@ function fabInsets() {
     document.body.appendChild(p);
   }
   const cs = getComputedStyle(p);
-  return { top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0 };
+  return { top: parseFloat(cs.paddingTop) || 0, bottom: (parseFloat(cs.paddingBottom) || 0) + anuncioAlturaCss() };
 }
 function fabPosKey() {
   return "cf_fabpos_" + (user ? user.id : "anon");
@@ -5115,6 +5151,7 @@ function menuAcao(a) {
     if (a === "ranking") openRanking();
     else if (a === "compartilhar") openCompartilhar();
     else if (a === "config") openConta();
+    else if (a === "semanuncios") openConta();
     else if (a === "lixeira") openLixeira();
     else if (a === "sair") doLogout();
   }, 60);
@@ -5174,12 +5211,13 @@ function openCompartilhar() {
     go("pessoas");
     return;
   }
-  openModal('<div class="m-head"><h2>'.concat(ic("share"), ' Compartilhar fatura</h2><button class="x" onclick="closeModal()">×</button></div>\n    <div class="hint">Gere o PDF da fatura de uma pessoa e envie pelo WhatsApp.</div>\n    <label class="field"><span>Pessoa *</span><select id="cfPessoa">').concat(state.pessoas.map((p) => '<option value="'.concat(p.id, '">').concat(escapeHTML(nomeExib(p.nome)), "</option>")).join(""), '</select></label>\n    <label class="field"><span>Mês da fatura</span><input type="month" id="cfMes" value="').concat(miToInput(currentMi), '"></label>\n    <button class="btn btn-primary" style="width:100%" id="cfBtn" onclick="doCompartilhar()">').concat(ic("share"), " Gerar e compartilhar</button>"));
+  openModal('<div class="m-head"><h2>'.concat(ic("share"), ' Compartilhar fatura</h2><button class="x" onclick="closeModal()">×</button></div>\n    <div class="hint">Gere o PDF da fatura de uma pessoa e envie pelo WhatsApp.</div>\n    <label class="field"><span>Pessoa *</span><select id="cfPessoa">').concat(state.pessoas.map((p) => '<option value="'.concat(p.id, '">').concat(escapeHTML(nomeExib(p.nome)), "</option>")).join(""), '</select></label>\n    <label class="field"><span>Mês da fatura</span><input type="month" id="cfMes" value="').concat(miToInput(currentMi), '"></label>\n    ').concat(pixOpcaoCompartilharHTML(), '\n    <button class="btn btn-primary" style="width:100%" id="cfBtn" onclick="doCompartilhar()">').concat(ic("share"), " Gerar e compartilhar</button>"));
 }
 function doCompartilhar() {
   const pid = document.getElementById("cfPessoa").value;
   const mi = inputToMi(document.getElementById("cfMes").value);
-  compartilharFatura(pid, mi);
+  const cx = document.getElementById("cfPix");
+  compartilharFatura(pid, mi, { pix: cx ? cx.checked : true });
 }
 const PDF_C = {
   fundo: [8, 9, 12],
@@ -5507,7 +5545,71 @@ function pdfCard(doc, x, y, w, h, r) {
   doc.setLineWidth(0.8);
   doc.roundedRect(x, y, w, h, r || 14, r || 14, "FD");
 }
-function gerarFaturaPDF(pid, mi) {
+const PDF_PIX_H = 152;
+function pixParaCobranca(valor, descricao) {
+  const px = pixAtual();
+  if (!px || !(valor > 4e-3)) return null;
+  try {
+    const codigo = Pix.copiaECola({ chave: px.chave, nome: px.nome, cidade: px.cidade, valor, descricao });
+    const lido = Pix.lerCopiaECola(codigo);
+    if (!lido.ok || lido.chave !== px.chave || Math.abs(lido.valor - valor) > 4e-3) throw new Error("o código montado não confere");
+    return { codigo, qr: Pix.qr(codigo), nome: px.nome, cidade: px.cidade };
+  } catch (e) {
+    console.warn("pix: cobrança não montada", e);
+    return null;
+  }
+}
+function pdfPix(doc, x, y, w, pix, valorFmt) {
+  const h = PDF_PIX_H, pad = 14, lado = h - 2 * pad;
+  pdfCard(doc, x, y, w, h);
+  doc.setFillColor(255, 255, 255);
+  doc.roundedRect(x + pad, y + pad, lado, lado, 8, 8, "F");
+  const folga = 3, n = pix.qr.tamanho, mod = (lado - 2 * folga) / (n + 8), ox = x + pad + folga + 4 * mod, oy = y + pad + folga + 4 * mod;
+  const faixas = Pix.qrFaixas(pix.qr);
+  doc.setFillColor(0, 0, 0);
+  faixas.forEach((f, i) => doc.rect(ox + f.x * mod, oy + f.y * mod, f.w * mod, mod, i === faixas.length - 1 ? "F" : null));
+  const tx = x + pad + lado + 18, td = x + w - 18, tw = td - tx;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
+  doc.setTextColor(...PDF_C.verde);
+  doc.setCharSpace(1.3);
+  doc.text("PAGUE COM PIX", tx, y + 28);
+  doc.setCharSpace(0);
+  doc.setFontSize(13);
+  doc.setTextColor(...PDF_C.neon);
+  doc.text(valorFmt, td, y + 29, { align: "right" });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(...PDF_C.cinza);
+  doc.splitTextToSize("No app do seu banco, entre em Pix, escolha ler QR Code e aponte a câmera para o código ao lado. Se preferir, copie o Pix copia e cola abaixo.", tw).slice(0, 2).forEach((l, i) => doc.text(l, tx, y + 45 + i * 11));
+  const rotulo = (t, yy) => {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    doc.setTextColor(...PDF_C.fraco);
+    doc.setCharSpace(1.1);
+    doc.text(t, tx, yy);
+    doc.setCharSpace(0);
+  };
+  rotulo("RECEBEDOR", y + 76);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.setTextColor(...PDF_C.branco);
+  doc.text(pdfCortar(doc, "".concat(pix.nome, " · ").concat(pix.cidade), tw), tx, y + 89);
+  rotulo("PIX COPIA E COLA", y + 107);
+  doc.setFont("courier", "normal");
+  doc.setTextColor(...PDF_C.cinza);
+  let linhas = [];
+  for (const corpo of [7, 6.5, 6, 5.5]) {
+    doc.setFontSize(corpo);
+    const porLinha = Math.max(20, Math.floor(tw / doc.getTextWidth("0")));
+    linhas = [];
+    for (let i = 0; i < pix.codigo.length; i += porLinha) linhas.push(pix.codigo.slice(i, i + porLinha));
+    if (linhas.length <= 3) break;
+  }
+  linhas.forEach((l, i) => doc.text(l, tx, y + 119 + i * 9));
+  doc.setFont("helvetica", "normal");
+}
+function gerarFaturaPDF(pid, mi, opcoes) {
   return __async(this, null, function* () {
     const { jsPDF } = window.jspdf;
     const pe = P(pid), nome = pe ? nomeExib(pe.nome) : "?";
@@ -5532,6 +5634,7 @@ function gerarFaturaPDF(pid, mi) {
     }
     const totalMes = ownValue(pid, mi), pago = pagoDoMes(pid, mi), credito = creditoNoMes(pid, mi);
     const totalPagar = round2(Math.max(0, totalMes - pago - credito));
+    const pix = opcoes && opcoes.pix === false ? null : pixParaCobranca(totalPagar, "Fatura " + ("0" + (mi % 12 + 1)).slice(-2) + "/" + ano);
     const doc = new jsPDF({ unit: "pt", format: "a4" });
     const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 32;
     const CW = W - 2 * M;
@@ -5543,6 +5646,7 @@ function gerarFaturaPDF(pid, mi) {
     const badgeW = 80, badgeDir = M + CW - 16, badgeEsq = badgeDir - badgeW;
     const HEAD_H = 104, SLIM_H = 42, GAP = 16, LINHA_H = 40, CAB_H = 30, PAD_Y = 14;
     const BAND_H = 68, RODA_H = 44;
+    const BASE_H = BAND_H + (pix ? GAP + PDF_PIX_H : 0);
     const logo = yield pdfMarca("img/logo-app.png");
     const logosLinha = {};
     for (const it of items) if (it.icone && !(it.icone in logosLinha)) logosLinha[it.icone] = yield pdfArredondar(it.icone, icoS);
@@ -5597,29 +5701,32 @@ function gerarFaturaPDF(pid, mi) {
     }
     const alturaTotais = 12 + 20 * (1 + (pago > 5e-3 ? 1 : 0) + (credito > 5e-3 ? 1 : 0));
     const paginas = [];
-    let resto = items.slice(), primeira = true;
+    let resto = items.slice(), primeira = true, fechou = false;
     do {
       const topo = (primeira ? M + HEAD_H : M + SLIM_H) + GAP;
-      const fimUltima = H - M - RODA_H - GAP - BAND_H - GAP;
+      const fimUltima = H - M - RODA_H - GAP - BASE_H - GAP;
       const capUlt = Math.floor((fimUltima - topo - CAB_H - PAD_Y * 2 - alturaTotais) / LINHA_H);
       const capCom = Math.floor((H - M - topo - CAB_H - PAD_Y * 2) / LINHA_H);
       if (resto.length <= Math.max(0, capUlt)) {
         paginas.push({ itens: resto, ultima: true, primeira });
         resto = [];
+        fechou = true;
       } else {
-        const n = Math.max(1, capCom);
+        let n = Math.max(1, capCom);
+        if (resto.length <= n) n = Math.max(1, resto.length - 1);
         paginas.push({ itens: resto.slice(0, n), ultima: false, primeira });
         resto = resto.slice(n);
       }
       primeira = false;
-    } while (resto.length);
+    } while (!fechou);
     paginas.forEach((pg, idx) => {
       if (idx) doc.addPage();
       bg();
       if (pg.primeira) cabecalho();
       else cabecalhoSlim();
       let y = (pg.primeira ? M + HEAD_H : M + SLIM_H) + GAP;
-      const nLinhas = pg.itens.length || 1;
+      const vazia = !pg.itens.length && pg.primeira;
+      const nLinhas = pg.itens.length || (vazia ? 1 : 0);
       const cardH = CAB_H + PAD_Y * 2 + nLinhas * LINHA_H + (pg.ultima ? alturaTotais : 0);
       pdfCard(doc, M, y, CW, cardH);
       let ly = y + PAD_Y;
@@ -5637,7 +5744,7 @@ function gerarFaturaPDF(pid, mi) {
       doc.setLineWidth(0.8);
       doc.line(M + 16, ly + CAB_H - 8, M + CW - 16, ly + CAB_H - 8);
       ly += CAB_H;
-      if (!pg.itens.length) {
+      if (vazia) {
         doc.setFont("helvetica", "normal");
         doc.setFontSize(10.5);
         doc.setTextColor(...PDF_C.cinza);
@@ -5704,7 +5811,7 @@ function gerarFaturaPDF(pid, mi) {
       linha("Total do mês (original)", fmt(totalMes), PDF_C.branco);
       if (pago > 5e-3) linha("Já pago", "- " + fmt(pago), PDF_C.verde);
       if (credito > 5e-3) linha("Saldo antecipado", "- " + fmt(credito), PDF_C.verde);
-      const by = Math.max(y + cardH + GAP, H - M - RODA_H - GAP - BAND_H);
+      const by = Math.max(y + cardH + GAP, H - M - RODA_H - GAP - BASE_H);
       const PAD = 20, halo = pdfHalo(CW, BAND_H, 14, PAD);
       if (halo) doc.addImage(halo, "PNG", M - PAD, by - PAD, CW + PAD * 2, BAND_H + PAD * 2);
       doc.setFillColor(...PDF_C.verdeFundo);
@@ -5727,7 +5834,8 @@ function gerarFaturaPDF(pid, mi) {
       doc.setCharSpace(-0.5);
       doc.text(fmt(totalPagar), M + CW - 22, by + 43, { align: "right" });
       doc.setCharSpace(0);
-      const ry = by + BAND_H + GAP;
+      if (pix) pdfPix(doc, M, by + BAND_H + GAP, CW, pix, fmt(totalPagar));
+      const ry = by + BASE_H + GAP;
       pdfCard(doc, M, ry, CW, RODA_H, 12);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(10);
@@ -5749,10 +5857,11 @@ function gerarFaturaPDF(pid, mi) {
     });
     const filename = "fatura_".concat(slugNome(nome), "_").concat(mesNome, "-").concat(ano, ".pdf");
     const message = "Olá, ".concat(nome, "! Segue sua fatura referente a ").concat(mesNome, " de ").concat(ano, ".\n\nTotal a pagar: ").concat(fmt(totalPagar), "\n\nConfira os lançamentos detalhados no PDF anexado.");
-    return { doc, filename, message, totalPagar };
+    const avisoPix = pix ? "\n\nPara pagar por Pix, use o QR Code ou o código copia e cola que estão no fim do PDF." : "";
+    return { doc, filename, message: message + avisoPix, totalPagar, pixCodigo: pix ? pix.codigo : null };
   });
 }
-function compartilharFatura(pid, mi) {
+function compartilharFatura(pid, mi, opcoes) {
   return __async(this, null, function* () {
     const btn = document.getElementById("cfBtn");
     if (btn) {
@@ -5760,7 +5869,7 @@ function compartilharFatura(pid, mi) {
       btn.textContent = "Gerando...";
     }
     try {
-      const { doc, filename, message } = yield gerarFaturaPDF(pid, mi);
+      const { doc, filename, message, pixCodigo } = yield gerarFaturaPDF(pid, mi, opcoes);
       if (isNative()) {
         const P2 = window.Capacitor && Capacitor.Plugins || {};
         const b64 = doc.output("datauristring").split("base64,")[1];
@@ -5783,15 +5892,59 @@ function compartilharFatura(pid, mi) {
       } else {
         doc.save(filename);
       }
-      closeModal();
+      if (pixCodigo) pixDepoisDeCompartilhar(pixCodigo);
+      else closeModal();
     } catch (e) {
-      console.error("compartilhar", e);
-      toast("Não foi possível compartilhar a fatura.", true);
+      if (!compartilharCancelado(e)) {
+        console.error("compartilhar", e);
+        toast("Não foi possível compartilhar a fatura.", true);
+      }
       if (btn) {
         btn.disabled = false;
         btn.innerHTML = ic("share") + " Gerar e compartilhar";
       }
     }
+  });
+}
+let _pixCod = null;
+function pixOpcaoCompartilharHTML() {
+  if (!window.Pix || !supa || !user) return "";
+  if (pixAtual()) return '<label class="cf-pix"><input type="checkbox" id="cfPix" checked><span>Incluir cobrança por Pix no fim do PDF (QR Code e copia e cola, no valor a pagar)</span></label>';
+  return '<div class="hint" style="margin-top:0">Quer receber por Pix? <button type="button" class="linkBtn" style="font-size:inherit;text-decoration:underline" onclick="openConta()">Cadastre sua chave nas Configurações</button> e o PDF passa a sair com o QR Code.</div>';
+}
+function pixDepoisDeCompartilhar(codigo) {
+  _pixCod = String(codigo || "");
+  openModal('<div class="m-head"><h2>'.concat(ic("wallet"), ' Pix copia e cola</h2><button class="x" onclick="closeModal()">×</button></div>\n    <div class="hint">O PDF já foi com o QR Code do Pix. Se quiser, mande também o código numa mensagem só dele: quem vai pagar copia a mensagem e cola no app do banco.</div>\n    <div class="pix-cod">').concat(escapeHTML(_pixCod), '</div>\n    <button class="btn btn-primary" style="width:100%;margin-bottom:8px" onclick="pixEnviarCodigo()">').concat(ic("share"), ' Enviar o código</button>\n    <button class="btn btn-soft" style="width:100%" onclick="pixCopiarCodigo()">').concat(ic("file"), ' Copiar o código</button>\n    <div style="text-align:center;margin-top:12px"><button type="button" class="linkBtn" onclick="closeModal()">Fechar</button></div>'));
+}
+function pixEnviarCodigo() {
+  return __async(this, null, function* () {
+    if (_pixCod) yield compartilharTexto(_pixCod);
+  });
+}
+function pixCopiarCodigo() {
+  return __async(this, null, function* () {
+    if (!_pixCod) return;
+    let ok = false;
+    try {
+      yield navigator.clipboard.writeText(_pixCod);
+      ok = true;
+    } catch (_) {
+    }
+    if (!ok) {
+      try {
+        const t = document.createElement("textarea");
+        t.value = _pixCod;
+        t.setAttribute("readonly", "");
+        t.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";
+        document.body.appendChild(t);
+        t.select();
+        t.setSelectionRange(0, t.value.length);
+        ok = document.execCommand("copy");
+        document.body.removeChild(t);
+      } catch (_) {
+      }
+    }
+    toast(ok ? "Código Pix copiado." : "Não consegui copiar. Toque e segure no código para copiar.", !ok);
   });
 }
 function qKey() {
@@ -5952,12 +6105,14 @@ function flushQueue() {
 function cloudLoadAll() {
   return __async(this, null, function* () {
     const ativos = (t) => supa.from(t).select("*").is("deleted_at", null);
-    const [pe, ba, la, pa, cf] = yield Promise.all([
+    const [pe, ba, la, pa, cf, px] = yield Promise.all([
       ativos("pessoas").order("created_at"),
       ativos("bancos").order("created_at"),
       ativos("lancamentos").order("created_at"),
       ativos("pagamentos"),
-      supa.from("configuracoes").select("*").limit(1).maybeSingle()
+      supa.from("configuracoes").select("*").limit(1).maybeSingle(),
+      supa.from("pix_chaves").select("tipo,chave,nome,cidade").limit(1).maybeSingle()
+      // chave Pix (só a da própria conta)
     ]);
     const erro = [pe, ba, la, pa].find((r) => r.error);
     if (erro) throw erro.error;
@@ -5984,6 +6139,7 @@ function cloudLoadAll() {
       data: r.data_pagamento
     }));
     state.theme = cf.data && cf.data.tema || "system";
+    if (px && !px.error) state.pix = pixDeLinha(px.data);
   });
 }
 let _refreshing = false, _autoSyncTimer = null;
@@ -6145,15 +6301,298 @@ function contaEhSenha() {
     }
   });
 }
+const URL_POLITICA = "https://faturadafamilia.com.br/politica-de-privacidade.html";
+function abrirPolitica() {
+  return __async(this, null, function* () {
+    try {
+      const P2 = window.Capacitor && Capacitor.Plugins || {};
+      if (isNative() && P2.Browser) {
+        yield P2.Browser.open({ url: URL_POLITICA });
+        return;
+      }
+    } catch (_) {
+    }
+    window.open(URL_POLITICA, "_blank", "noopener");
+  });
+}
 function openConta() {
   const nome = user && user.nome || "", email = user && user.email || "";
   const inicial = (nome.trim()[0] || "?").toUpperCase();
-  openModal('<div class="m-head"><h2>Configurações</h2><button class="x" onclick="closeModal()">×</button></div>\n    <div class="cfg-card">\n      <div class="cfg-head">'.concat(ic("user"), ' Conta</div>\n      <div class="cfg-user">\n        <div class="av">').concat(escapeHTML(inicial), '</div>\n        <div class="grow" style="min-width:0">\n          <div class="nm">').concat(escapeHTML(nome), '</div>\n          <div class="em">').concat(escapeHTML(email), '</div>\n        </div>\n      </div>\n    </div>\n    <div class="cfg-card">\n      <div class="cfg-head">').concat(ic("moon"), ' Aparência</div>\n      <div id="temaOpcoes">').concat(temaOpcoesHTML(), '</div>\n    </div>\n    <div class="cfg-card">\n      <div class="cfg-head">').concat(ic("bulb"), ' Tutorial</div>\n      <div class="dz-sub">Reveja o passo a passo de como usar o aplicativo, do zero.</div>\n      <button class="btn btn-soft" style="width:100%" onclick="tutRever()">').concat(ic("undo"), ' Rever tutorial</button>\n    </div>\n    <div class="cfg-card danger">\n      <div class="cfg-head">').concat(ic("alert-triangle"), ' Zona de perigo</div>\n      <div class="dz-sub">Excluir a conta remove permanentemente todos os seus dados. Não pode ser desfeito.</div>\n      <button class="btn-del-conta" onclick="openExcluirConta()">').concat(ic("trash"), " Excluir minha conta</button>\n    </div>"));
+  openModal('<div class="m-head"><h2>Configurações</h2><button class="x" onclick="closeModal()">×</button></div>\n    <div class="cfg-card">\n      <div class="cfg-head">'.concat(ic("user"), ' Conta</div>\n      <div class="cfg-user">\n        <div class="av">').concat(escapeHTML(inicial), '</div>\n        <div class="grow" style="min-width:0">\n          <div class="nm">').concat(escapeHTML(nome), '</div>\n          <div class="em">').concat(escapeHTML(email), "</div>\n        </div>\n      </div>\n    </div>\n    ").concat(pixCartaoHTML(), "\n    ").concat(assinaturaCartaoHTML(), "\n    ").concat(whatsappCartaoHTML(), '\n    <div class="cfg-card">\n      <div class="cfg-head">').concat(ic("moon"), ' Aparência</div>\n      <div id="temaOpcoes">').concat(temaOpcoesHTML(), '</div>\n    </div>\n    <div class="cfg-card">\n      <div class="cfg-head">').concat(ic("bulb"), ' Tutorial</div>\n      <div class="dz-sub">Reveja o passo a passo de como usar o aplicativo, do zero.</div>\n      <button class="btn btn-soft" style="width:100%" onclick="tutRever()">').concat(ic("undo"), ' Rever tutorial</button>\n    </div>\n    <div class="cfg-card">\n      <div class="cfg-head">').concat(ic("lock"), ' Privacidade</div>\n      <div class="dz-sub">Saiba quais dados o app guarda, para que servem e como pedir a exclusão.</div>\n      <button class="btn btn-soft" style="width:100%" onclick="abrirPolitica()">').concat(ic("file"), ' Política de privacidade</button>\n    </div>\n    <div class="cfg-card danger">\n      <div class="cfg-head">').concat(ic("alert-triangle"), ' Zona de perigo</div>\n      <div class="dz-sub">Excluir a conta remove permanentemente todos os seus dados. Não pode ser desfeito.</div>\n      <button class="btn-del-conta" onclick="openExcluirConta()">').concat(ic("trash"), " Excluir minha conta</button>\n    </div>"));
+}
+function pixDeLinha(r) {
+  if (!r || !window.Pix) return null;
+  const tipo = String(r.tipo || ""), chave = String(r.chave || ""), nome = String(r.nome || "").trim(), cidade = String(r.cidade || "").trim();
+  if (!Pix.chaveValida(tipo, chave) || !Pix.ascii(nome, 25) || !Pix.ascii(cidade, 15)) return null;
+  return { tipo, chave, nome, cidade };
+}
+function pixAtual() {
+  return pixDeLinha(state.pix);
+}
+function pixCartaoHTML() {
+  if (!supa || !user || !window.Pix) return "";
+  return '<div class="cfg-card" id="cfgPix">\n      <div class="cfg-head">'.concat(ic("wallet"), ' Pix para receber</div>\n      <div id="pixCorpo">').concat(pixResumoHTML(), "</div>\n    </div>");
+}
+function pixCorpo(html) {
+  const el = document.getElementById("pixCorpo");
+  if (!el) return false;
+  el.innerHTML = html;
+  try {
+    enhanceControls(el);
+  } catch (e) {
+    console.warn("enhanceControls", e);
+  }
+  return true;
+}
+function pixResumoHTML() {
+  const px = pixAtual();
+  if (!px) return '<div class="dz-sub">Cadastre sua chave Pix uma vez. O PDF da fatura passa a sair com o QR Code e o Pix copia e cola já no valor a pagar. O dinheiro cai direto na sua conta, sem taxa.</div>\n      <button class="btn btn-primary" style="width:100%" onclick="pixEditar()">'.concat(ic("wallet"), " Cadastrar chave Pix</button>");
+  const t = Pix.tipoInfo(px.tipo);
+  return '<div class="pix-chave">'.concat(escapeHTML(Pix.formatarChave(px.tipo, px.chave)), '</div>\n      <div class="pix-sub">').concat(escapeHTML(t ? t.nome : "Chave"), " · ").concat(escapeHTML(px.nome), " · ").concat(escapeHTML(px.cidade), '</div>\n      <div class="pix-sub">O PDF da fatura sai com o QR Code e o Pix copia e cola no valor a pagar.</div>\n      <div class="pix-acoes">\n        <button class="btn btn-soft" onclick="pixEditar()">').concat(ic("pencil"), ' Alterar</button>\n        <button class="btn btn-danger" onclick="pixRemover()">').concat(ic("trash"), " Remover</button>\n      </div>");
+}
+function pixMostrar() {
+  pixCorpo(pixResumoHTML());
+}
+function pixEditar() {
+  const px = pixAtual() || { tipo: "cpf", chave: "", nome: String(user && user.nome || "").trim().slice(0, 25), cidade: "" };
+  pixCorpo('<label class="field"><span>Tipo de chave *</span>\n        <select id="pixTipo" onchange="pixTipoMudou()">'.concat(Pix.TIPOS.map((t) => '<option value="'.concat(t.id, '"').concat(t.id === px.tipo ? " selected" : "", ">").concat(escapeHTML(t.nome), "</option>")).join(""), '</select></label>\n      <label class="field"><span>Chave Pix *</span><input id="pixChave" maxlength="90" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="').concat(escapeHTML(Pix.formatarChave(px.tipo, px.chave)), '"></label>\n      <label class="field"><span>Nome do recebedor *</span><input id="pixNome" maxlength="25" autocomplete="off" placeholder="Como está na conta do banco" value="').concat(escapeHTML(px.nome), '"></label>\n      <label class="field"><span>Cidade *</span><input id="pixCidade" maxlength="15" autocomplete="off" placeholder="Ex.: Vitória" value="').concat(escapeHTML(px.cidade), '"></label>\n      <div class="pix-sub" style="margin:0 0 12px">Confira com atenção: é para esta chave que os pagamentos vão.</div>\n      <div class="pix-erro" id="pixErro"></div>\n      <button class="btn btn-primary" id="pixBtn" style="width:100%;margin-bottom:10px" onclick="pixSalvar()">Salvar chave Pix</button>\n      <div style="text-align:center"><button type="button" class="linkBtn" onclick="pixMostrar()">Cancelar</button></div>'));
+  pixTipoMudou();
+}
+function pixTipoMudou() {
+  const sel = document.getElementById("pixTipo"), inp = document.getElementById("pixChave");
+  if (!sel || !inp) return;
+  const t = Pix.tipoInfo(sel.value);
+  if (!t) return;
+  inp.placeholder = t.exemplo;
+  inp.setAttribute("inputmode", t.teclado);
+  pixErro("");
+}
+function pixErro(msg) {
+  const el = document.getElementById("pixErro");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.classList.toggle("show", !!msg);
+}
+function pixSalvar() {
+  return __async(this, null, function* () {
+    const campo = (id) => {
+      const el = document.getElementById(id);
+      return el ? el.value : "";
+    };
+    const tipo = campo("pixTipo"), btn = document.getElementById("pixBtn");
+    const rc = Pix.normalizarChave(tipo, campo("pixChave"));
+    if (!rc.ok) {
+      pixErro(rc.erro);
+      return;
+    }
+    const rn = Pix.normalizarTexto(campo("pixNome"), 25, "o nome do recebedor");
+    if (!rn.ok) {
+      pixErro(rn.erro);
+      return;
+    }
+    const rd = Pix.normalizarTexto(campo("pixCidade"), 15, "a cidade");
+    if (!rd.ok) {
+      pixErro(rd.erro);
+      return;
+    }
+    pixErro("");
+    const nova = { tipo, chave: rc.chave, nome: rn.texto, cidade: rd.texto };
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Salvando…";
+    }
+    try {
+      const { error } = yield supa.from("pix_chaves").upsert({ user_id: user.id, tipo: nova.tipo, chave: nova.chave, nome: nova.nome, cidade: nova.cidade }, { onConflict: "user_id" });
+      if (error) throw error;
+    } catch (e) {
+      console.warn("pix: salvar", e);
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Salvar chave Pix";
+      }
+      pixErro(e && e.code === "23514" ? "Esta chave não foi aceita. Confira o tipo escolhido e o que foi digitado." : "Não foi possível salvar agora. Confira a internet e tente de novo.");
+      return;
+    }
+    state.pix = nova;
+    save();
+    toast("Chave Pix salva.");
+    pixMostrar();
+  });
+}
+function pixRemover() {
+  return __async(this, null, function* () {
+    const ok = yield askConfirm("Remover sua chave Pix? O PDF da fatura volta a sair sem o QR Code.", { title: "Remover chave Pix", okText: "Remover" });
+    if (!ok) return;
+    try {
+      const { error } = yield supa.from("pix_chaves").delete().eq("user_id", user.id);
+      if (error) throw error;
+      state.pix = null;
+      save();
+      toast("Chave Pix removida.");
+    } catch (e) {
+      console.warn("pix: remover", e);
+      toast("Não foi possível remover agora. Tente de novo.", true);
+    }
+    if (document.getElementById("pixCorpo")) pixMostrar();
+  });
+}
+let _waTimer = null, _waCod = null;
+function whatsappCartaoHTML() {
+  if (!supa || !user) return "";
+  setTimeout(waCarregar, 0);
+  return '<div class="cfg-card" id="cfgWhats">\n      <div class="cfg-head">'.concat(ic("smartphone"), ' WhatsApp</div>\n      <div id="waCorpo"><div class="dz-sub" style="margin:0">Carregando…</div></div>\n    </div>');
+}
+function waParar() {
+  if (_waTimer) {
+    clearInterval(_waTimer);
+    _waTimer = null;
+  }
+}
+function waCorpo(html) {
+  const el = document.getElementById("waCorpo");
+  if (el) el.innerHTML = html;
+  return !!el;
+}
+function waTelFmt(d) {
+  d = String(d || "").replace(/\D/g, "");
+  const m = d.match(/^55(\d{2})(\d{4,5})(\d{4})$/);
+  return m ? "+55 (".concat(m[1], ") ").concat(m[2], "-").concat(m[3]) : "+" + d;
+}
+function waLista() {
+  return __async(this, null, function* () {
+    const { data, error } = yield supa.from("whatsapp_connections").select("phone_number,created_at").order("created_at", { ascending: true });
+    if (error) throw error;
+    return (data || []).filter((r) => /^\d{8,15}$/.test(String(r.phone_number || "")));
+  });
+}
+function waCarregar() {
+  return __async(this, null, function* () {
+    waParar();
+    _waCod = null;
+    if (!document.getElementById("waCorpo")) return;
+    let lista;
+    try {
+      lista = yield waLista();
+    } catch (_) {
+      waCorpo('<div class="dz-sub">Não foi possível carregar agora. Confira a internet e tente de novo.</div>\n      <button class="btn btn-soft" style="width:100%" onclick="waCarregar()">'.concat(ic("undo"), " Tentar de novo</button>"));
+      return;
+    }
+    if (!lista.length) {
+      waCorpo('<div class="dz-sub">Lance gastos e consulte a fatura mandando mensagem pelo WhatsApp. Para conectar, o app gera um código e você envia do seu WhatsApp.</div>\n      <button class="btn btn-primary" id="waBtn" style="width:100%" onclick="waConectar()">'.concat(ic("smartphone"), " Conectar WhatsApp</button>"));
+      return;
+    }
+    waCorpo('<div style="margin-bottom:14px">'.concat(lista.map((r) => '<div class="wa-num">\n        <div class="grow" style="min-width:0"><div class="n">'.concat(waTelFmt(r.phone_number), '</div>\n          <div class="d">Conectado em ').concat(fmtDataBR(r.created_at), '</div></div>\n        <button class="btn btn-xs btn-danger" onclick="waDesconectar(\'').concat(r.phone_number, "')\">Desconectar</button>\n      </div>")).join(""), '</div>\n    <button class="btn btn-soft" id="waBtn" style="width:100%" onclick="waConectar()">').concat(ic("smartphone"), " Conectar outro número</button>"));
+  });
+}
+function waConectar(novo) {
+  return __async(this, null, function* () {
+    const btn = document.getElementById("waBtn");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Gerando código…";
+    }
+    let d = null, indisponivel = false;
+    try {
+      const { data, error } = yield supa.functions.invoke("whatsapp-vincular", { body: novo ? { novo: true } : {} });
+      if (error) {
+        indisponivel = !!(error.context && error.context.status === 503);
+        if (!indisponivel) throw error;
+      } else d = data;
+    } catch (_) {
+      toast("Não foi possível gerar o código agora. Tente de novo.", true);
+      if (document.getElementById("waCorpo")) waCarregar();
+      return;
+    }
+    if (!document.getElementById("waCorpo")) return;
+    const numero = String(d && d.numero || "").replace(/\D/g, "");
+    if (indisponivel || !d || !d.ok || !d.codigo || !numero) {
+      waCorpo('<div class="dz-sub">O WhatsApp do Fatura da Família está indisponível no momento. Tente de novo mais tarde.</div>\n      <button class="btn btn-soft" style="width:100%" onclick="waCarregar()">'.concat(ic("undo"), " Voltar</button>"));
+      return;
+    }
+    _waCod = {
+      mensagem: String(d.mensagem || "Vincular " + d.codigo),
+      numero,
+      exibicao: String(d.numero_exibicao || waTelFmt(numero)),
+      expira: new Date(d.expira_em).getTime() || Date.now() + 10 * 6e4
+    };
+    waCorpo('<div class="dz-sub" style="margin-bottom:10px">Do WhatsApp que você quer conectar, envie esta mensagem para <b>'.concat(escapeHTML(_waCod.exibicao), '</b>:</div>\n    <div class="wa-cod">').concat(escapeHTML(_waCod.mensagem), '</div>\n    <button class="btn btn-primary" style="width:100%;margin-bottom:8px" onclick="waAbrir()">').concat(ic("share"), ' Abrir o WhatsApp</button>\n    <button class="btn btn-soft" style="width:100%" onclick="waCopiar()">').concat(ic("file"), ' Copiar mensagem</button>\n    <div class="wa-nota" id="waNota">Aguardando a sua mensagem… O código vale ').concat(Number(d.validade_min) || 10, ' minutos e só funciona uma vez.</div>\n    <div class="wa-nota"><b>Não passe este código para ninguém:</b> quem enviar ele conecta o próprio WhatsApp à sua conta.</div>\n    <div style="text-align:center;margin-top:10px"><button type="button" class="linkBtn" onclick="waCarregar()">Cancelar</button></div>'));
+    waParar();
+    _waTimer = setInterval(waAcompanhar, 4e3);
+  });
+}
+function waAcompanhar() {
+  return __async(this, null, function* () {
+    if (!_waCod || !document.getElementById("waNota") || !document.getElementById("overlay").classList.contains("open")) {
+      waParar();
+      return;
+    }
+    if (Date.now() > _waCod.expira) {
+      waParar();
+      _waCod = null;
+      waCorpo('<div class="dz-sub">O código venceu sem ser usado.</div>\n      <button class="btn btn-primary" id="waBtn" style="width:100%" onclick="waConectar(true)">'.concat(ic("undo"), ' Gerar outro código</button>\n      <div style="text-align:center;margin-top:10px"><button type="button" class="linkBtn" onclick="waCarregar()">Voltar</button></div>'));
+      return;
+    }
+    try {
+      const { data, error } = yield supa.from("whatsapp_link_codes").select("expires_at").maybeSingle();
+      if (error || data) return;
+      const lista = yield waLista();
+      if (!_waCod) return;
+      waParar();
+      _waCod = null;
+      if (lista.length) {
+        toast("WhatsApp conectado!");
+        waCarregar();
+      } else waCorpo('<div class="dz-sub">Não deu certo conectar. Gere outro código e tente de novo.</div>\n      <button class="btn btn-primary" id="waBtn" style="width:100%" onclick="waConectar(true)">'.concat(ic("undo"), " Gerar outro código</button>"));
+    } catch (_) {
+    }
+  });
+}
+function waAbrir() {
+  return __async(this, null, function* () {
+    if (!_waCod) return;
+    const url = "https://wa.me/" + _waCod.numero + "?text=" + encodeURIComponent(_waCod.mensagem);
+    try {
+      const B2 = plugin("Browser");
+      if (isNative() && B2) {
+        yield B2.open({ url });
+        return;
+      }
+    } catch (_) {
+    }
+    window.open(url, "_blank", "noopener");
+  });
+}
+function waCopiar() {
+  return __async(this, null, function* () {
+    if (!_waCod) return;
+    try {
+      yield navigator.clipboard.writeText(_waCod.mensagem);
+      toast("Mensagem copiada.");
+    } catch (_) {
+      toast("Não consegui copiar. Toque e segure na mensagem para copiar.", true);
+    }
+  });
+}
+function waDesconectar(tel) {
+  return __async(this, null, function* () {
+    tel = String(tel || "").replace(/\D/g, "");
+    if (!tel) return;
+    const ok = yield askConfirm("Desconectar o número ".concat(waTelFmt(tel), "? As mensagens dele deixam de chegar na sua conta."), { title: "Desconectar WhatsApp", okText: "Desconectar" });
+    if (!ok) return;
+    try {
+      const { error } = yield supa.from("whatsapp_connections").delete().eq("phone_number", tel);
+      if (error) throw error;
+      toast("Número desconectado.");
+    } catch (_) {
+      toast("Não foi possível desconectar agora. Tente de novo.", true);
+    }
+    if (document.getElementById("waCorpo")) waCarregar();
+  });
 }
 function openExcluirConta() {
   return __async(this, null, function* () {
     const ehSenha = yield contaEhSenha();
-    openModal('<div class="m-head"><h2>Excluir minha conta</h2><button class="x" onclick="closeModal()">×</button></div>\n    <p style="font-size:14.5px;line-height:1.55;margin:0 0 8px">Esta ação vai remover <b>permanentemente</b>:</p>\n    <ul class="dz-list">\n      <li>• Histórico financeiro</li><li>• Pessoas cadastradas</li><li>• Bancos e cartões</li>\n      <li>• Gastos e parcelas</li><li>• Pagamentos e saldos</li><li>• Configurações</li>\n      <li>• Demais dados vinculados à conta</li>\n    </ul>\n    <div class="dz-warn">'.concat(ic("alert-triangle"), " Esta ação é permanente e não poderá ser desfeita.</div>\n    ").concat(ehSenha ? '<label class="field"><span>Digite sua senha atual</span>\n          <div class="in-wrap">\n            <input id="delSenha" class="in-ic in-lock has-eye" type="password" placeholder="sua senha" oninput="delValida(true)">\n            <button type="button" class="in-eye" onclick="togglePwd(\'delSenha\',this)" aria-label="Mostrar senha"></button>\n          </div></label>' : '<p style="color:var(--text-sec);font-size:13.5px;margin:0 0 12px">Sua conta usa login pelo Google. Para sua segurança, confirme digitando <b>EXCLUIR</b> abaixo.</p>', '\n    <label class="field"><span>Digite EXCLUIR para confirmar</span>\n      <input id="delPalavra" type="text" placeholder="EXCLUIR" autocomplete="off" autocapitalize="characters" oninput="delValida(').concat(ehSenha, ')"></label>\n    <div class="authErr" id="delErr"></div>\n    <button class="btn-del-final" id="delBtn" disabled onclick="excluirContaConfirmado(').concat(ehSenha, ')">Excluir conta permanentemente</button>'));
+    openModal('<div class="m-head"><h2>Excluir minha conta</h2><button class="x" onclick="closeModal()">×</button></div>\n    <p style="font-size:14.5px;line-height:1.55;margin:0 0 8px">Esta ação vai remover <b>permanentemente</b>:</p>\n    <ul class="dz-list">\n      <li>• Histórico financeiro</li><li>• Pessoas cadastradas e suas fotos</li><li>• Bancos e cartões</li>\n      <li>• Gastos e parcelas</li><li>• Pagamentos e saldos</li><li>• Configurações</li>\n      <li>• Demais dados vinculados à conta</li>\n    </ul>\n    <div class="dz-warn">'.concat(ic("alert-triangle"), " Esta ação é permanente e não poderá ser desfeita.</div>\n    ").concat(ehSenha ? '<label class="field"><span>Digite sua senha atual</span>\n          <div class="in-wrap">\n            <input id="delSenha" class="in-ic in-lock has-eye" type="password" placeholder="sua senha" oninput="delValida(true)">\n            <button type="button" class="in-eye" onclick="togglePwd(\'delSenha\',this)" aria-label="Mostrar senha"></button>\n          </div></label>' : '<p style="color:var(--text-sec);font-size:13.5px;margin:0 0 12px">Sua conta usa login pelo Google. Para sua segurança, confirme digitando <b>EXCLUIR</b> abaixo.</p>', '\n    <label class="field"><span>Digite EXCLUIR para confirmar</span>\n      <input id="delPalavra" type="text" placeholder="EXCLUIR" autocomplete="off" autocapitalize="characters" oninput="delValida(').concat(ehSenha, ')"></label>\n    <div class="authErr" id="delErr"></div>\n    <button class="btn-del-final" id="delBtn" disabled onclick="excluirContaConfirmado(').concat(ehSenha, ')">Excluir conta permanentemente</button>'));
     setTimeout(() => {
       const el = document.getElementById(ehSenha ? "delSenha" : "delPalavra");
       if (el) el.focus();
@@ -6652,6 +7091,338 @@ function capacitorInit() {
     }
   });
 }
+const ASSINATURA_ID = "sem_anuncios";
+const ASSINATURA_PLANO = "mensal";
+const ASSINATURA_PRECO = "R$ 4,99";
+const ADMOB_BANNER_ID = "ca-app-pub-3940256099942544/9214589741";
+const ADMOB_TESTE = /^ca-app-pub-3940256099942544\//.test(ADMOB_BANNER_ID);
+const ANUNCIO_FOLGA = 10;
+let _premium = false;
+let _monet = { iniciado: false, timer: 0, teclado: false };
+let _anuncio = { sdk: false, sdkOk: false, criado: false, visivel: false, ocupado: false, hReal: 0, altura: 0 };
+function plugin(nome) {
+  const P2 = window.Capacitor && Capacitor.Plugins || {};
+  return P2[nome] || null;
+}
+function monetizacaoAtiva() {
+  return isNative() && !!plugin("AdMob") && !!plugin("NativePurchases");
+}
+function premiumDefinir(v) {
+  _premium = !!v;
+  try {
+    localStorage.setItem("cf_premium", _premium ? "1" : "0");
+  } catch (_) {
+  }
+}
+function anuncioAlturaCss() {
+  try {
+    return _anuncio.altura || 0;
+  } catch (_) {
+    return 0;
+  }
+}
+function monetizarIniciar() {
+  return __async(this, null, function* () {
+    if (!monetizacaoAtiva()) return;
+    if (!_monet.iniciado) {
+      _monet.iniciado = true;
+      try {
+        _premium = localStorage.getItem("cf_premium") === "1";
+      } catch (_) {
+      }
+      try {
+        const obs = new MutationObserver(monetizarAgendar);
+        const vigiar = (el, attr) => {
+          if (el) obs.observe(el, { attributes: true, attributeFilter: attr });
+        };
+        vigiar(document.getElementById("overlay"), ["class"]);
+        vigiar(document.getElementById("tut"), ["class"]);
+        vigiar(document.getElementById("authScreen"), ["style"]);
+        vigiar(document.getElementById("loading"), ["style"]);
+        vigiar(document.querySelector(".wrap"), ["style"]);
+      } catch (_) {
+      }
+      try {
+        const K = plugin("Keyboard");
+        if (K) {
+          K.addListener("keyboardWillShow", () => {
+            _monet.teclado = true;
+            monetizarAgendar();
+          });
+          K.addListener("keyboardWillHide", () => {
+            _monet.teclado = false;
+            monetizarAgendar();
+          });
+        }
+      } catch (_) {
+      }
+      try {
+        const NP = plugin("NativePurchases");
+        if (NP) NP.addListener("transactionUpdated", () => {
+          assinaturaConferir().then(monetizarAgendar);
+        });
+      } catch (_) {
+      }
+      try {
+        const A = plugin("App");
+        if (A) A.addListener("appStateChange", (s) => {
+          if (s && s.isActive) assinaturaConferir().then(monetizarAgendar);
+        });
+      } catch (_) {
+      }
+    }
+    monetizarAgendar();
+    yield assinaturaConferir();
+    monetizarAgendar();
+  });
+}
+function monetizarAgendar() {
+  try {
+    clearTimeout(_monet.timer);
+    _monet.timer = setTimeout(monetizarSincronizar, 120);
+  } catch (_) {
+  }
+}
+function anuncioDeveAparecer() {
+  if (!monetizacaoAtiva() || _premium || !user || _monet.teclado) return false;
+  const auth = document.getElementById("authScreen");
+  if (auth && auth.style.display === "flex") return false;
+  const load = document.getElementById("loading");
+  if (load && load.style.display === "flex") return false;
+  const w = document.querySelector(".wrap");
+  if (!w || w.style.display === "none") return false;
+  const ov = document.getElementById("overlay");
+  if (ov && ov.classList.contains("open")) return false;
+  if (typeof _tutOn !== "undefined" && _tutOn) return false;
+  return true;
+}
+function monetizarSincronizar() {
+  return __async(this, null, function* () {
+    const mi = document.getElementById("miSemAnuncios");
+    if (mi) mi.style.display = monetizacaoAtiva() && !_premium ? "" : "none";
+    if (!monetizacaoAtiva()) return;
+    if (_premium) {
+      yield anuncioRemover();
+      return;
+    }
+    if (anuncioDeveAparecer()) yield anuncioMostrar();
+    else yield anuncioEsconder();
+  });
+}
+function anuncioAplicar() {
+  const px = _anuncio.visivel && _anuncio.hReal > 0 ? Math.round(_anuncio.hReal) + ANUNCIO_FOLGA : 0;
+  if (px === _anuncio.altura) return;
+  _anuncio.altura = px;
+  document.documentElement.style.setProperty("--ad-h", px + "px");
+  try {
+    if (typeof applyFabPos === "function") applyFabPos();
+  } catch (_) {
+  }
+}
+function anuncioIniciarSdk(AM) {
+  return __async(this, null, function* () {
+    if (_anuncio.sdk) return _anuncio.sdkOk;
+    _anuncio.sdk = true;
+    yield AM.initialize({
+      initializeForTesting: ADMOB_TESTE,
+      tagForChildDirectedTreatment: false,
+      tagForUnderAgeOfConsent: false,
+      maxAdContentRating: "Teen"
+    });
+    try {
+      let info = yield AM.requestConsentInfo();
+      if (info && info.isConsentFormAvailable && info.status === "REQUIRED") info = yield AM.showConsentForm();
+      if (info && info.canRequestAds === false) {
+        console.log("[anuncio] sem consentimento: não mostra");
+        return _anuncio.sdkOk = false;
+      }
+    } catch (e) {
+      console.log("[anuncio] consentimento indisponível");
+    }
+    try {
+      AM.addListener("bannerAdSizeChanged", (s) => {
+        if (s && s.height > 0) _anuncio.hReal = s.height;
+        anuncioAplicar();
+      });
+    } catch (_) {
+    }
+    try {
+      AM.addListener("bannerAdFailedToLoad", () => {
+        _anuncio.hReal = 0;
+        anuncioAplicar();
+      });
+    } catch (_) {
+    }
+    return _anuncio.sdkOk = true;
+  });
+}
+function anuncioMostrar() {
+  return __async(this, null, function* () {
+    const AM = plugin("AdMob");
+    if (!AM || _anuncio.visivel || _anuncio.ocupado) return;
+    _anuncio.ocupado = true;
+    try {
+      if (!(yield anuncioIniciarSdk(AM))) return;
+      _anuncio.visivel = true;
+      if (_anuncio.criado) yield AM.resumeBanner();
+      else {
+        yield AM.showBanner({ adId: ADMOB_BANNER_ID, adSize: "ADAPTIVE_BANNER", position: "BOTTOM_CENTER", margin: 0, isTesting: ADMOB_TESTE });
+        _anuncio.criado = true;
+      }
+    } catch (e) {
+      _anuncio.visivel = false;
+      console.warn("[anuncio] não abriu");
+    } finally {
+      _anuncio.ocupado = false;
+      anuncioAplicar();
+    }
+    if (_anuncio.visivel && !anuncioDeveAparecer()) monetizarAgendar();
+  });
+}
+function anuncioEsconder() {
+  return __async(this, null, function* () {
+    const AM = plugin("AdMob");
+    if (!AM || !_anuncio.visivel || _anuncio.ocupado) return;
+    _anuncio.visivel = false;
+    anuncioAplicar();
+    try {
+      yield AM.hideBanner();
+    } catch (_) {
+    }
+  });
+}
+function anuncioRemover() {
+  return __async(this, null, function* () {
+    const AM = plugin("AdMob");
+    _anuncio.visivel = false;
+    anuncioAplicar();
+    if (!AM || !_anuncio.criado || _anuncio.ocupado) return;
+    _anuncio.criado = false;
+    try {
+      yield AM.removeBanner();
+    } catch (_) {
+    }
+  });
+}
+function assinaturaCartaoHTML() {
+  if (!monetizacaoAtiva()) return "";
+  setTimeout(assinaturaPreco, 0);
+  if (_premium) return '<div class="cfg-card" id="cfgAssinatura">\n      <div class="cfg-head">'.concat(ic("sparkles"), ' Assinatura</div>\n      <div class="dz-sub">Sua assinatura está ativa: o app não mostra anúncios. Ela renova todo mês pela Google Play, e você pode cancelar quando quiser.</div>\n      <button class="btn btn-soft" style="width:100%" onclick="assinaturaGerenciar()">').concat(ic("settings"), " Gerenciar assinatura</button>\n    </div>");
+  return '<div class="cfg-card" id="cfgAssinatura">\n      <div class="cfg-head">'.concat(ic("sparkles"), ' Sem anúncios</div>\n      <div class="dz-sub">Assine por <b class="assPreco">').concat(ASSINATURA_PRECO, '</b> por mês e use o app sem anúncios. A cobrança é feita pela Google Play e renova todo mês; cancele quando quiser.</div>\n      <button class="btn btn-primary" style="width:100%" onclick="assinaturaComprar()">').concat(ic("sparkles"), ' Assinar sem anúncios</button>\n      <div style="text-align:center;margin-top:10px"><button type="button" class="linkBtn" onclick="assinaturaRestaurar()">Já assino: restaurar</button></div>\n    </div>');
+}
+function assinaturaPreco() {
+  return __async(this, null, function* () {
+    const NP = plugin("NativePurchases");
+    if (!NP) return;
+    try {
+      const r = yield NP.getProducts({ productIdentifiers: [ASSINATURA_ID], productType: "subs" });
+      const lista = r && r.products || [];
+      const p = lista.find((x) => x.identifier === ASSINATURA_PLANO) || lista[0];
+      if (p && p.priceString) document.querySelectorAll(".assPreco").forEach((el) => {
+        el.textContent = p.priceString;
+      });
+    } catch (_) {
+    }
+  });
+}
+function assinaturaConferir() {
+  return __async(this, null, function* () {
+    const NP = plugin("NativePurchases");
+    if (!NP) return _premium;
+    try {
+      const r = yield NP.getPurchases({ productType: "subs" });
+      const ativa = (r && r.purchases || []).some((p) => p.productIdentifier === ASSINATURA_ID && String(p.purchaseState) === "1");
+      premiumDefinir(ativa);
+      _monet.playOk = true;
+    } catch (e) {
+      _monet.playOk = false;
+      console.log("[assinatura] Google Play indisponível: mantém o último estado");
+    }
+    return _premium;
+  });
+}
+function assinaturaComprar() {
+  return __async(this, null, function* () {
+    const NP = plugin("NativePurchases");
+    if (!NP) {
+      toast("A assinatura só funciona no app instalado pela Google Play.", true);
+      return;
+    }
+    try {
+      const t = yield NP.purchaseProduct({ productIdentifier: ASSINATURA_ID, planIdentifier: ASSINATURA_PLANO, productType: "subs", quantity: 1 });
+      if (t && String(t.purchaseState) === "0") {
+        toast("Pagamento em análise. Os anúncios saem assim que a Google Play confirmar.");
+        return;
+      }
+      premiumDefinir(true);
+      monetizarAgendar();
+      toast("Assinatura ativa! Os anúncios foram removidos.");
+      if (document.getElementById("cfgAssinatura")) openConta();
+    } catch (e) {
+      const c = String(e && e.code || ""), m = String(e && e.message || "");
+      if (c === "USER_CANCELED" || /cancel/i.test(m)) return;
+      if (c === "PURCHASE_PENDING") {
+        toast("Pagamento em análise. Os anúncios saem assim que a Google Play confirmar.");
+        return;
+      }
+      if (c === "ITEM_ALREADY_OWNED") {
+        assinaturaRestaurar();
+        return;
+      }
+      if (c === "PRODUCT_NOT_FOUND" || /not found/i.test(m)) {
+        toast("A assinatura ainda não está disponível. Tente mais tarde.", true);
+        return;
+      }
+      if (/^(BILLING_UNAVAILABLE|BILLING_SETUP_FAILED|SERVICE_UNAVAILABLE|SERVICE_DISCONNECTED|SERVICE_TIMEOUT)$/.test(c)) {
+        toast("Não consegui falar com a Google Play. Confira se a Play Store está instalada e com sua conta, e tente de novo.", true);
+        return;
+      }
+      console.warn("[assinatura] compra falhou: " + c);
+      toast("Não foi possível assinar agora. Tente de novo.", true);
+    }
+  });
+}
+function assinaturaRestaurar() {
+  return __async(this, null, function* () {
+    const NP = plugin("NativePurchases");
+    if (!NP) {
+      toast("A assinatura só funciona no app instalado pela Google Play.", true);
+      return;
+    }
+    try {
+      yield NP.restorePurchases();
+    } catch (_) {
+    }
+    const ativa = yield assinaturaConferir();
+    monetizarAgendar();
+    if (ativa) {
+      toast("Assinatura encontrada! Os anúncios foram removidos.");
+      if (document.getElementById("cfgAssinatura")) openConta();
+    } else toast(_monet.playOk === false ? "Não consegui falar com a Google Play. Confira se a Play Store está instalada e com sua conta, e tente de novo." : "Nenhuma assinatura ativa nesta conta da Google Play.", true);
+  });
+}
+function assinaturaGerenciar() {
+  return __async(this, null, function* () {
+    const NP = plugin("NativePurchases");
+    try {
+      if (NP) {
+        yield NP.manageSubscriptions();
+        return;
+      }
+    } catch (_) {
+    }
+    const url = "https://play.google.com/store/account/subscriptions?sku=" + ASSINATURA_ID + "&package=com.faturadafamilia.app";
+    try {
+      const B2 = plugin("Browser");
+      if (B2) {
+        yield B2.open({ url });
+        return;
+      }
+    } catch (_) {
+    }
+    window.open(url, "_blank", "noopener");
+  });
+}
 function showAuth() {
   user = null;
   document.querySelector(".wrap").style.display = "none";
@@ -6661,6 +7432,7 @@ function showAuth() {
   document.getElementById("authScreen").style.display = "flex";
   if (typeof authTab === "function") authTab("entrar");
   applyStatusBarTheme();
+  monetizarAgendar();
 }
 function showNotConfigured() {
   document.getElementById("authForms").style.display = "none";
@@ -6708,6 +7480,7 @@ function onAuthed(session) {
     startAutoSync();
     fabInit();
     tutTalvezIniciar();
+    monetizarIniciar();
   });
 }
 function buildMigration(old, userId) {
